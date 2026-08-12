@@ -198,7 +198,7 @@ def handle_repo_entry(
         _with_pending_progress(
             progress,
             f"entry {index}: {entry.repo}",
-            lambda: _download_repo_for_mapping(entry),
+            lambda: _download_repo_for_mapping(entry, progress),
         )
         .bind(
             lambda snapshot: _map_repo_snapshot(snapshot, entry),
@@ -231,12 +231,14 @@ def _with_pending_progress(
 
 def _download_repo_for_mapping(
     entry: DownloadEntry,
+    progress: DownloadProgress,
     force_download: bool = False,
 ) -> Result[Path, DownloadError]:
     if entry.repo is None:
         return Failure(DownloadError("repository entry is missing repo"))
     return hf_download_repo(
         entry.repo,
+        progress,
         include_patterns=_repo_include_patterns(entry),
         force_download=force_download,
     )
@@ -265,7 +267,7 @@ def _retry_incomplete_repo_snapshot(
     return _with_pending_progress(
         progress,
         f"entry {index}: {entry.repo} (forced retry)",
-        lambda: _download_repo_for_mapping(entry, force_download=True),
+        lambda: _download_repo_for_mapping(entry, progress, force_download=True),
     ).bind(
         lambda snapshot: _map_repo_snapshot(snapshot, entry),
     )
@@ -303,7 +305,7 @@ def handle_hf_url_entry(
             return _with_pending_progress(
                 progress,
                 f"entry {index}: {Path(filename).name}",
-                lambda: hf_download_file(repo, revision, filename),
+                lambda: hf_download_file(repo, revision, filename, progress),
             ).bind(
                 lambda source: map_source_to_targets(source, entry, index),
             )

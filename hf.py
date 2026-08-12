@@ -8,6 +8,7 @@ from huggingface_hub import hf_hub_download, snapshot_download
 from returns.result import Failure, Result, Success, safe
 
 from .errors import DownloadError
+from .progress import DownloadProgress, rich_tqdm
 
 
 def is_hf_url(url: str) -> bool:
@@ -40,10 +41,11 @@ def configure_hf_performance() -> None:
 
 def hf_download_repo(
     repo: str,
+    progress: DownloadProgress,
     include_patterns: tuple[str, ...] = (),
     force_download: bool = False,
 ) -> Result[Path, DownloadError]:
-    return _download_repo(repo, include_patterns, force_download).alt(
+    return _download_repo(repo, progress, include_patterns, force_download).alt(
         lambda exc: DownloadError(
             f"Hugging Face repository download failed: {repo}", cause=exc
         ),
@@ -54,8 +56,9 @@ def hf_download_file(
     repo: str,
     revision: str,
     filename: str,
+    progress: DownloadProgress,
 ) -> Result[Path, DownloadError]:
-    return _download_file(repo, revision, filename).alt(
+    return _download_file(repo, revision, filename, progress).alt(
         lambda exc: DownloadError(
             f"Hugging Face file download failed: {repo}/{filename} "
             f"(revision {revision})",
@@ -67,6 +70,7 @@ def hf_download_file(
 @safe
 def _download_repo(
     repo: str,
+    progress: DownloadProgress,
     include_patterns: tuple[str, ...],
     force_download: bool,
 ) -> Path:
@@ -76,18 +80,25 @@ def _download_repo(
             allow_patterns=list(include_patterns) or None,
             force_download=force_download,
             token=_hf_token(),
+            tqdm_class=rich_tqdm(progress),
         )
     )
 
 
 @safe
-def _download_file(repo: str, revision: str, filename: str) -> Path:
+def _download_file(
+    repo: str,
+    revision: str,
+    filename: str,
+    progress: DownloadProgress,
+) -> Path:
     return Path(
         hf_hub_download(
             repo_id=repo,
             filename=filename,
             revision=revision,
             token=_hf_token(),
+            tqdm_class=rich_tqdm(progress),
         )
     )
 

@@ -14,6 +14,7 @@ from rich.progress import (
     TransferSpeedColumn,
 )
 from rich.text import Text
+from tqdm.auto import tqdm
 
 
 class DownloadOnlyColumn(ProgressColumn):
@@ -79,6 +80,10 @@ class DownloadProgress:
         else:
             self._progress.stop_task(task_id)
 
+    def stop(self, task_id: TaskID, completed: int, total: int) -> None:
+        self.update(task_id, completed, total)
+        self._progress.stop_task(task_id)
+
     def finish_pending(self, task_id: TaskID, description: str) -> None:
         self._progress.update(
             task_id,
@@ -87,3 +92,32 @@ class DownloadProgress:
             total=1,
             refresh=True,
         )
+
+
+def rich_tqdm(progress: DownloadProgress) -> type[tqdm]:
+    class RichTqdm(tqdm):
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            super().__init__(*args, **kwargs)
+            self._rich_task = progress.add(
+                self.desc or "Hugging Face",
+                int(self.total or 0),
+            )
+
+        def display(self, *args: object, **kwargs: object) -> None:
+            pass
+
+        def update(self, n: float = 1) -> bool | None:
+            updated = super().update(n)
+            progress.update(self._rich_task, int(self.n), int(self.total or 0))
+            return updated
+
+        def close(self) -> None:
+            if hasattr(self, "_rich_task"):
+                progress.stop(
+                    self._rich_task,
+                    int(self.n),
+                    int(self.total or 0),
+                )
+            super().close()
+
+    return RichTqdm
