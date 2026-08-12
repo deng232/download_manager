@@ -20,7 +20,7 @@ def is_hf_url(url: str) -> bool:
 def parse_hf_resolve_url(url: str) -> Result[tuple[str, str, str], DownloadError]:
     parsed = urlparse(url)
     parts = [part for part in parsed.path.split("/") if part]
-    if len(parts) < 5 or parts[2] != "resolve":
+    if len(parts) < 5 or parts[2] not in {"resolve", "blob"}:
         return Failure(DownloadError(f"unsupported Hugging Face URL shape: {url}"))
     repo_id = f"{parts[0]}/{parts[1]}"
     revision = parts[3]
