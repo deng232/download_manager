@@ -12,5 +12,13 @@ dependencies = [
     "rich>=14.0.0,<16",
 ]
 
-[tool.uv]
-package = false
+[project.scripts]
+downloader = "download_manager.__main__:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["download_manager"]
+package-dir = { download_manager = "." }

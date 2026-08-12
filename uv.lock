@@ -124,7 +124,7 @@ wheels = [
 [[package]]
 name = "download-manager"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "aria2p" },
     { name = "huggingface-hub", extra = ["hf-xet"] },
