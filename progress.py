@@ -71,7 +71,6 @@ class DownloadProgress:
             task_id,
             completed=completed,
             total=total or None,
-            refresh=True,
         )
 
     def finish(self, task_id: TaskID, total: int) -> None:
@@ -110,6 +109,13 @@ def rich_tqdm(progress: DownloadProgress) -> type[tqdm]:
             updated = super().update(n)
             progress.update(self._rich_task, int(self.n), int(self.total or 0))
             return updated
+
+        def update_transfer(self, _n: float = 1) -> None:
+            # hf-xet checks for this hook before creating a native tqdm bar.
+            pass
+
+        def set_transfer_postfix_str(self, _postfix: str, refresh: bool = False) -> None:
+            pass
 
         def close(self) -> None:
             if hasattr(self, "_rich_task"):
